@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>CBT Level 7</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:#111;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:100vh;
+  font-family:Arial, sans-serif;
+  color:#fff;
+}
+.phone{
+  width:360px;
+  height:740px;
+  max-width:95vw;
+  max-height:95vh;
+  background:#000;
+  border-radius:40px;
+  border:10px solid #222;
+  position:relative;
+  overflow:hidden;
+}
+.statusbar{
+  height:28px;
+  background:#000;
+  color:#aaa;
+  display:flex;
+  justify-content:space-between;
+  padding:4px 12px;
+  font-size:12px;
+}
+.notch{
+  position:absolute;
+  top:0;
+  left:50%;
+  transform:translateX(-50%);
+  width:120px;
+  height:20px;
+  background:#000;
+  border-radius:0 0 14px 14px;
+}
+.app{
+  padding:16px;
+  height:calc(100% - 28px);
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+}
+.hidden{display:none}
+.title{
+  text-align:center;
+  font-size:14px;
+  color:#aaa;
+}
+.progressbar{
+  width:100%;
+  height:6px;
+  background:#222;
+  border-radius:3px;
+  overflow:hidden;
+  margin-top:8px;
+}
+.progress{
+  height:100%;
+  width:0%;
+  background:#00ffd5;
+  transition:.3s;
+}
+.question{
+  font-size:18px;
+  text-align:center;
+  margin:20px 0;
+  line-height:1.4;
+}
+.option{
+  border:1px solid #fff;
+  padding:10px;
+  margin:6px 0;
+  text-align:center;
+  cursor:pointer;
+  border-radius:6px;
+}
+.option:hover{
+  background:#fff;
+  color:#000;
+}
+.center{text-align:center}
+.big{font-size:22px;font-weight:bold}
+.red{color:#ff4444}
+.green{color:#00ffd5}
+.box{
+  border:1px solid #333;
+  padding:12px;
+  font-size:14px;
+  color:#ccc;
+  border-radius:6px;
+}
+.cta{
+  font-size:15px;
+  line-height:1.4;
+}
+.highlight{color:#00ffd5}
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="notch"></div>
+  <div class="statusbar">
+    <div>09:41</div>
+    <div>📶 🔋</div>
+  </div>
+
+  <div class="app">
+
+    <div id="screen-question">
+      <div class="title">CBT Logic Simulator</div>
+      <div class="progressbar">
+        <div class="progress" id="progress"></div>
+      </div>
+
+      <div class="question" id="questionText"></div>
+      <div id="options"></div>
+    </div>
+
+    <div id="screen-analysis" class="hidden center">
+      <div class="big red">SALAH</div>
+      <div id="typeText" style="margin:8px 0"></div>
+      <div class="box" id="explainText"></div>
+    </div>
+
+    <div id="screen-result" class="hidden center">
+      <div class="big">PROFIL LOGIKAMU</div>
+      <div class="box" id="profileText" style="margin-top:10px"></div>
+
+      <div class="cta" style="margin-top:14px">
+        Ini hanya <b>simulasi ringan</b>.<br><br>
+        Di versi lengkap, sistem akan:<br>
+        <span class="highlight">✔ Analisis tiap jawaban</span><br>
+        <span class="highlight">✔ Deteksi pola salah</span><br>
+        <span class="highlight">✔ Jelaskan langkah berpikirmu</span><br>
+        <span class="highlight">✔ Generate latihan personal</span><br><br>
+
+        Tes aslinya ada di <span class="highlight">BIO</span>.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    q:"Semua A adalah B. Semua B adalah C. Maka semua A adalah C?",
+    options:["Ya","Tidak","Belum tentu","Tidak bisa disimpulkan"],
+    correct:0,
+    type:"Lompat logika",
+    explain:"Ini silogisme valid: A ⊂ B dan B ⊂ C → A ⊂ C."
+  },
+  {
+    q:"Jika hujan maka jalan basah. Jalan basah. Apakah pasti hujan?",
+    options:["Ya","Tidak","Bisa iya bisa tidak","Tidak bisa disimpulkan"],
+    correct:3,
+    type:"Kebalik sebab-akibat",
+    explain:"Kesalahan: affirming the consequent. Bisa ada sebab lain."
+  },
+  {
+    q:"Semua dokter pintar. Andi pintar. Apakah Andi dokter?",
+    options:["Ya","Tidak","Belum tentu","Tidak bisa disimpulkan"],
+    correct:3,
+    type:"Asumsi terbalik",
+    explain:"Kesalahan converse: pintar tidak berarti dokter."
+  }
+];
+
+let index = 0;
+let wrongTypes = [];
+
+const questionText = document.getElementById("questionText");
+const optionsDiv = document.getElementById("options");
+const progress = document.getElementById("progress");
+
+function loadQuestion(){
+  const q = questions[index];
+  questionText.innerHTML = q.q;
+  optionsDiv.innerHTML = "";
+  q.options.forEach((opt,i)=>{
+    const div = document.createElement("div");
+    div.className = "option";
+    div.innerText = opt;
+    div.onclick = ()=>answer(i);
+    optionsDiv.appendChild(div);
+  });
+  progress.style.width = ((index)/questions.length)*100 + "%";
+}
+
+function answer(i){
+  const q = questions[index];
+  if(i !== q.correct){
+    wrongTypes.push(q.type);
+    showAnalysis(q.type, q.explain);
+  } else {
+    next();
+  }
+}
+
+function showAnalysis(type, explain){
+  document.getElementById("screen-question").classList.add("hidden");
+  document.getElementById("screen-analysis").classList.remove("hidden");
+
+  document.getElementById("typeText").innerHTML = "Tipe salah: <b>"+type+"</b>";
+  document.getElementById("explainText").innerHTML = explain;
+
+  setTimeout(()=>{
+    document.getElementById("screen-analysis").classList.add("hidden");
+    next();
+  },2400);
+}
+
+function next(){
+  index++;
+  if(index >= questions.length){
+    showResult();
+  } else {
+    document.getElementById("screen-question").classList.remove("hidden");
+    loadQuestion();
+  }
+}
+
+function showResult(){
+  document.getElementById("screen-question").classList.add("hidden");
+  document.getElementById("screen-result").classList.remove("hidden");
+
+  let summary = "Sistem mendeteksi:<br><br>";
+  const counts = {};
+  wrongTypes.forEach(t=>counts[t]=(counts[t]||0)+1);
+  for(let k in counts){
+    summary += "• "+k+" ("+counts[k]+"x)<br>";
+  }
+  if(wrongTypes.length===0){
+    summary += "Tidak ada kesalahan terdeteksi di simulasi ini.";
+  }
+
+  document.getElementById("profileText").innerHTML = summary;
+}
+
+loadQuestion();
+</script>
+
+</body>
+</html>
